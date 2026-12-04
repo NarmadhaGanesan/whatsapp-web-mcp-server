@@ -1,0 +1,1 @@
+"""Python MCP demo package."""
