@@ -12,7 +12,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "node --experimental-strip-types src/index.ts",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test dist/index.test.js"
   },
   "repository": {
     "type": "git",

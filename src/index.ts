@@ -1,6 +1,20 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { z } from "zod";
+
+export function echo(text: string): string {
+  return text;
+}
+
+export function add(a: number, b: number): { sum: number } {
+  return { sum: a + b };
+}
+
+export function getCurrentTime(): string {
+  return new Date().toISOString();
+}
 
 export function createServer(): McpServer {
   const server = new McpServer({
@@ -18,7 +32,7 @@ export function createServer(): McpServer {
       }),
     },
     async ({ text }) => ({
-      content: [{ type: "text", text }],
+      content: [{ type: "text", text: echo(text) }],
     }),
   );
 
@@ -36,7 +50,7 @@ export function createServer(): McpServer {
       }),
     },
     async ({ a, b }) => {
-      const sum = a + b;
+      const { sum } = add(a, b);
       return {
         structuredContent: { sum },
         content: [{ type: "text", text: String(sum) }],
@@ -52,7 +66,7 @@ export function createServer(): McpServer {
       inputSchema: z.object({}),
     },
     async () => ({
-      content: [{ type: "text", text: new Date().toISOString() }],
+      content: [{ type: "text", text: getCurrentTime() }],
     }),
   );
 
@@ -72,4 +86,7 @@ async function main(): Promise<void> {
   process.once("SIGTERM", close);
 }
 
-await main();
+const entryPoint = process.argv[1];
+if (entryPoint && import.meta.url === pathToFileURL(resolve(entryPoint)).href) {
+  await main();
+}

@@ -51,8 +51,20 @@ Expected results:
 
 ## Tests
 
+Run the Python test suite:
+
 ```bash
 python -m unittest discover -s tests
 ```
 
-This branch adds a Python implementation. The original TypeScript project files are retained for now; the Python server is the runnable MCP demo documented above.
+Run the retained TypeScript implementation:
+
+```bash
+npm ci
+npm test
+npm start
+```
+
+## License
+
+Licensed under the ISC License. See [LICENSE](LICENSE).
