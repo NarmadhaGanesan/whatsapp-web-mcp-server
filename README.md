@@ -39,6 +39,42 @@ Add this to your MCP client's configuration, replacing the path with the absolut
 
 On Windows, use `.venv\\Scripts\\python.exe` for `command`.
 
+## WhatsApp Web tools (TypeScript server)
+
+The TypeScript MCP server includes tools to check the WhatsApp Web link status,
+list chats, read recent messages, and send a message to an exact existing chat
+title. Sending occurs only when `whatsapp_send_message` is explicitly called.
+Chat contents are exposed to the MCP client, so connect only clients you trust.
+
+Install the TypeScript dependencies and Chromium:
+
+```bash
+npm ci
+npx playwright install chromium
+npm start
+```
+
+Configure the TypeScript server in an MCP client:
+
+```json
+{
+  "mcpServers": {
+    "whatsapp-mcp": {
+      "command": "node",
+      "args": ["/absolute/path/to/mcp/dist/index.js"],
+      "cwd": "/absolute/path/to/mcp"
+    }
+  }
+}
+```
+
+Call `whatsapp_status` and scan its QR image using WhatsApp > Linked devices.
+The linked session is stored in `~/.mcp-whatsapp-profile`; set
+`WHATSAPP_PROFILE_DIR` to use another directory. This profile contains
+authentication data and should be kept private. The browser runs headlessly by
+default; set `WHATSAPP_HEADLESS=false` when running in a graphical environment
+if you need to see the browser window.
+
 ## Try it
 
 Ask your MCP client to call `echo` with `text` set to `Hello from MCP`, then call `add` with `a` set to `2` and `b` set to `3`.
