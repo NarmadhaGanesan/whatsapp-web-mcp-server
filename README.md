@@ -1,29 +1,52 @@
-# Python MCP Tool Demo
+# MCP Tool Server Demo
 
-A small [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server written in Python. It communicates with MCP clients over stdio and provides a few tools you can call to see MCP working end to end.
+A small [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) project with Python and TypeScript servers that communicate over **stdio**. Both implementations include basic example tools; the TypeScript server also adds WhatsApp Web tools.
 
-## Tools
+## Included tools
 
-- `echo`: Returns the text you provide.
-- `add`: Adds two numbers and returns the structured sum.
-- `get_current_time`: Returns the current UTC time in ISO 8601 format.
+| Tool | Inputs | Result |
+| --- | --- | --- |
+| `echo` | `text`: string | Returns the same text. |
+| `add` | `a`, `b`: numbers | Returns their sum. |
+| `get_current_time` | None | Returns the current UTC time as an ISO 8601 timestamp. |
 
-## Run locally
+Both servers expose the same basic tool names and behavior. The `add` tool provides a structured `{ "sum": number }` result.
 
-Requires Python 3.10 or newer.
+## Requirements
+
+- Python implementation: Python 3.10 or newer.
+- TypeScript implementation: Node.js 22 or newer and npm. The WhatsApp tools also require Chromium, installed with Playwright as shown below.
+
+## Run the Python server
+
+From the repository root:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\\Scripts\\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 python -m pip install -e .
 python -m mcp_demo.server
 ```
 
-The server uses stdio for MCP messages. Leave its terminal running while an MCP client connects; do not type ordinary commands into that terminal.
+The server communicates over stdio. Start it through your MCP client configuration rather than typing commands into its running terminal.
+
+## Run the TypeScript server
+
+From the repository root:
+
+```bash
+npm ci
+npm run build
+npm start
+```
+
+For development, `npm run dev` starts the TypeScript source directly on supported Node.js versions.
 
 ## Connect an MCP client
 
-Add this to your MCP client's configuration, replacing the path with the absolute path to this repository and adjusting the Python executable if needed:
+Add **one** of the following server entries to your MCP client's configuration, replacing the paths with the absolute path to this repository. Do not configure both entries unless you want both servers available.
+
+Python:
 
 ```json
 {
@@ -37,29 +60,30 @@ Add this to your MCP client's configuration, replacing the path with the absolut
 }
 ```
 
-On Windows, use `.venv\\Scripts\\python.exe` for `command`.
+On Windows, use `.venv\\Scripts\\python.exe` as the Python command.
 
 ## WhatsApp Web tools (TypeScript server)
 
-The TypeScript MCP server includes tools to check the WhatsApp Web link status,
-list chats, read recent messages, and send a message to an exact existing chat
-title. Sending occurs only when `whatsapp_send_message` is explicitly called.
-Chat contents are exposed to the MCP client, so connect only clients you trust.
+The TypeScript server adds tools to check WhatsApp Web link status, list chats,
+read recent messages, and send a message to an exact existing chat title. A
+message is sent only when `whatsapp_send_message` is explicitly called. Chat
+contents are exposed to the MCP client, so connect only clients you trust.
 
-Install the TypeScript dependencies and Chromium:
+Install the TypeScript dependencies and Chromium, then build the server:
 
 ```bash
 npm ci
 npx playwright install chromium
+npm run build
 npm start
 ```
 
-Configure the TypeScript server in an MCP client:
+Configure the TypeScript server in your MCP client:
 
 ```json
 {
   "mcpServers": {
-    "whatsapp-mcp": {
+    "typescript-mcp-demo": {
       "command": "node",
       "args": ["/absolute/path/to/mcp/dist/index.js"],
       "cwd": "/absolute/path/to/mcp"
@@ -68,37 +92,47 @@ Configure the TypeScript server in an MCP client:
 }
 ```
 
-Call `whatsapp_status` and scan its QR image using WhatsApp > Linked devices.
-The linked session is stored in `~/.mcp-whatsapp-profile`; set
-`WHATSAPP_PROFILE_DIR` to use another directory. This profile contains
+Call `whatsapp_status` and scan the returned QR image using WhatsApp >
+Linked devices. The linked session is stored in `~/.mcp-whatsapp-profile`.
+Set `WHATSAPP_PROFILE_DIR` to use another directory. The profile contains
 authentication data and should be kept private. The browser runs headlessly by
-default; set `WHATSAPP_HEADLESS=false` when running in a graphical environment
-if you need to see the browser window.
+default; set `WHATSAPP_HEADLESS=false` in a graphical environment to show it.
 
-## Try it
+## Try the tools
 
-Ask your MCP client to call `echo` with `text` set to `Hello from MCP`, then call `add` with `a` set to `2` and `b` set to `3`.
+Ask your MCP client to call:
 
-Expected results:
+- `echo` with `text` set to `"Hello from MCP"`; it returns `Hello from MCP`.
+- `add` with `a` set to `2` and `b` set to `3`; it returns `{ "sum": 5 }` (and the text result `5`).
+- `get_current_time` with no arguments; it returns a UTC timestamp such as `2026-12-04T12:34:56.789012Z`.
 
-- `echo` returns `Hello from MCP`.
-- `add` returns structured content `{ "sum": 5 }` and text `5`.
-- `get_current_time` returns a UTC timestamp, for example `2026-12-04T12:34:56.789012Z`.
+## Development and tests
 
-## Tests
-
-Run the Python test suite:
-
-```bash
-python -m unittest discover -s tests
-```
-
-Run the retained TypeScript implementation:
+Run both test suites:
 
 ```bash
 npm ci
 npm test
-npm start
+
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+python -m unittest discover -s tests
+```
+
+GitHub Actions runs the Node.js and Python test suites on pushes and pull requests.
+
+The Python test command requires an editable install (see [Run the Python server](#run-the-python-server)) so that `mcp_demo` is importable.
+
+## Project layout
+
+```text
+src/index.ts              TypeScript MCP server
+src/whatsapp.ts           WhatsApp Web integration for TypeScript
+src/index.test.ts         TypeScript unit tests
+src/mcp_demo/server.py    Python MCP server
+tests/test_tools.py       Python unit tests
+.github/workflows/ci.yml  CI workflow
 ```
 
 ## License
