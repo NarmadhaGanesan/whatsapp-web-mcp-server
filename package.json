@@ -1,5 +1,5 @@
 {
-  "name": "mcp",
+  "name": "whatsapp-web-mcp-server",
   "version": "1.0.0",
   "description": "A TypeScript Model Context Protocol server",
   "private": true,
@@ -16,15 +16,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/NarmadhaGanesan/mcp.git"
+    "url": "git+https://github.com/NarmadhaGanesan/whatsapp-web-mcp-server.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/NarmadhaGanesan/mcp/issues"
+    "url": "https://github.com/NarmadhaGanesan/whatsapp-web-mcp-server/issues"
   },
-  "homepage": "https://github.com/NarmadhaGanesan/mcp#readme",
+  "homepage": "https://github.com/NarmadhaGanesan/whatsapp-web-mcp-server#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "playwright": "^1.66.1",

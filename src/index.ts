@@ -21,7 +21,7 @@ export function getCurrentTime(): string {
 
 export function createServer(): McpServer {
   const server = new McpServer({
-    name: "mcp-tool-server",
+    name: "whatsapp-web-mcp-server",
     version: "1.0.0",
   });
 

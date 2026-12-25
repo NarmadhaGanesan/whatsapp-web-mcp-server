@@ -25,7 +25,7 @@ test("findExactChatIndex selects only an exact chat title", () => {
 test("findExactChatIndex rejects missing or ambiguous chat titles", () => {
   assert.throws(() => findExactChatIndex(["Team"], "team"), /No WhatsApp chat/);
   assert.throws(
-    () => findExactChatIndex(["Team", "Team"], "Team"),
+    () => findExactChatIndex(["Team", "Other", "Team"], "Team"),
     /More than one WhatsApp chat/,
   );
 });

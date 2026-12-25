@@ -1,6 +1,13 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { chromium, type BrowserContext, type Page } from "playwright";
+import {
+  chromium,
+  errors,
+  type BrowserContext,
+  type Page,
+} from "playwright";
+
+const CONNECTION_TIMEOUT_MS = 30_000;
 
 export type WhatsAppStatus = {
   connected: boolean;
@@ -9,6 +16,7 @@ export type WhatsAppStatus = {
 
 type ChatRow = {
   title: string;
+  position: number;
 };
 
 export function findExactChatIndex(chatTitles: string[], chatTitle: string): number {
@@ -122,24 +130,83 @@ export class WhatsAppWebClient {
   }
 
   private async requireConnection(page: Page): Promise<void> {
-    if (!(await page.locator("#pane-side").isVisible())) {
+    try {
+      await page
+        .locator("#pane-side")
+        .waitFor({ state: "visible", timeout: CONNECTION_TIMEOUT_MS });
+    } catch (error) {
+      if (!(error instanceof errors.TimeoutError)) throw error;
       throw new Error(
         "WhatsApp Web is not linked. Call whatsapp_status and scan its QR code first.",
+        { cause: error },
       );
     }
   }
 
   private async getChatRows(page: Page): Promise<ChatRow[]> {
-    return page.locator("#pane-side [role='listitem']").evaluateAll((elements) =>
-      elements.map((element) => {
-        const title = element.querySelector("[title]")?.getAttribute("title");
-        const firstLine = (element.textContent ?? "")
-          .split("\n")
-          .map((line) => line.trim())
-          .find(Boolean);
-        return { title: title?.trim() || firstLine || "" };
-      }),
-    );
+    return page.locator("#pane-side").evaluate(async (pane) => {
+      const candidates = [
+        pane,
+        ...Array.from(pane.querySelectorAll<HTMLElement>("*")),
+      ].filter((element) => element.scrollHeight > element.clientHeight + 1);
+      const scroller = candidates.reduce(
+        (largest, element) =>
+          element.scrollHeight > largest.scrollHeight ? element : largest,
+        pane as HTMLElement,
+      );
+      const initialScrollTop = scroller.scrollTop;
+      const collected = new Map<number, ChatRow>();
+      const readRows = () => {
+        const scrollerTop = scroller.getBoundingClientRect().top;
+        for (const element of pane.querySelectorAll<HTMLElement>(
+          "[role='listitem']",
+        )) {
+          const title = element.querySelector("[title]")?.getAttribute("title");
+          const firstLine = (element.textContent ?? "")
+            .split("\n")
+            .map((line) => line.trim())
+            .find(Boolean);
+          const rowTitle = title?.trim() || firstLine || "";
+          const position = Math.round(
+            scroller.scrollTop +
+              element.getBoundingClientRect().top -
+              scrollerTop,
+          );
+          if (rowTitle) collected.set(position, { title: rowTitle, position });
+        }
+      };
+
+      scroller.scrollTop = 0;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      let stableBottomChecks = 0;
+      for (let attempt = 0; attempt < 1_000; attempt += 1) {
+        readRows();
+        const previousHeight = scroller.scrollHeight;
+        const maxScrollTop = previousHeight - scroller.clientHeight;
+        if (scroller.scrollTop >= maxScrollTop) {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          readRows();
+          if (scroller.scrollHeight === previousHeight) {
+            stableBottomChecks += 1;
+            if (stableBottomChecks === 2) break;
+          } else {
+            stableBottomChecks = 0;
+          }
+        } else {
+          stableBottomChecks = 0;
+          scroller.scrollTop = Math.min(
+            scroller.scrollTop + Math.max(1, scroller.clientHeight * 0.8),
+            maxScrollTop,
+          );
+          await new Promise((resolve) => setTimeout(resolve, 75));
+        }
+      }
+
+      scroller.scrollTop = initialScrollTop;
+      return [...collected.values()].sort(
+        (left, right) => left.position - right.position,
+      );
+    });
   }
 
   private async openChat(page: Page, chatTitle: string): Promise<void> {
@@ -149,7 +216,40 @@ export class WhatsAppWebClient {
       rows.map((row) => row.title),
       chatTitle,
     );
-    await page.locator("#pane-side [role='listitem']").nth(index).click();
+    const target = rows[index]!;
+    await page.locator("#pane-side").evaluate((pane, position) => {
+      const candidates = [
+        pane,
+        ...Array.from(pane.querySelectorAll<HTMLElement>("*")),
+      ].filter((element) => element.scrollHeight > element.clientHeight + 1);
+      const scroller = candidates.reduce(
+        (largest, element) =>
+          element.scrollHeight > largest.scrollHeight ? element : largest,
+        pane as HTMLElement,
+      );
+      scroller.scrollTop = position;
+    }, target.position);
+    await page.waitForTimeout(100);
+    const visibleRows = await page.locator("#pane-side [role='listitem']").all();
+    let visibleIndex = -1;
+    for (let rowIndex = 0; rowIndex < visibleRows.length; rowIndex += 1) {
+      const title = await visibleRows[rowIndex]!.evaluate((element) => {
+        const title = element.querySelector("[title]")?.getAttribute("title");
+        const firstLine = (element.textContent ?? "")
+          .split("\n")
+          .map((line) => line.trim())
+          .find(Boolean);
+        return title?.trim() || firstLine || "";
+      });
+      if (title === chatTitle) {
+        visibleIndex = rowIndex;
+        break;
+      }
+    }
+    if (visibleIndex < 0) {
+      throw new Error(`Could not bring WhatsApp chat "${chatTitle}" into view.`);
+    }
+    await visibleRows[visibleIndex]!.click();
     await page.locator("#main").waitFor({ state: "visible", timeout: 10_000 });
   }
 }

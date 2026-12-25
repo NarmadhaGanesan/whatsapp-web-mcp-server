@@ -1,4 +1,4 @@
-# MCP Tool Server Demo
+# WhatsApp Web MCP Server
 
 A small [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) project with Python and TypeScript servers that communicate over **stdio**. Both implementations include basic example tools; the TypeScript server also adds WhatsApp Web tools.
 
@@ -52,9 +52,9 @@ Python:
 {
   "mcpServers": {
     "python-mcp-demo": {
-      "command": "/absolute/path/to/mcp/.venv/bin/python",
+      "command": "/absolute/path/to/whatsapp-web-mcp-server/.venv/bin/python",
       "args": ["-m", "mcp_demo.server"],
-      "cwd": "/absolute/path/to/mcp"
+      "cwd": "/absolute/path/to/whatsapp-web-mcp-server"
     }
   }
 }
@@ -85,8 +85,8 @@ Configure the TypeScript server in your MCP client:
   "mcpServers": {
     "typescript-mcp-demo": {
       "command": "node",
-      "args": ["/absolute/path/to/mcp/dist/index.js"],
-      "cwd": "/absolute/path/to/mcp"
+      "args": ["/absolute/path/to/whatsapp-web-mcp-server/dist/index.js"],
+      "cwd": "/absolute/path/to/whatsapp-web-mcp-server"
     }
   }
 }
